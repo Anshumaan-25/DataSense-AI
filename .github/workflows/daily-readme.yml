@@ -1,0 +1,38 @@
+name: Daily README Update
+
+on:
+  schedule:
+    - cron: '30 14 * * *' # ~8:00 PM IST (14:30 UTC)
+  workflow_dispatch: # Lets you trigger a test run manually
+
+permissions:
+  contents: write
+
+jobs:
+  update-readme:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Update README timestamp
+        run: |
+          touch README.md
+          TODAY=$(TZ=Asia/Kolkata date +'%Y-%m-%d')
+          LINE="Last updated: $TODAY"
+          if grep -q '^Last updated:' README.md; then
+            sed -i "s/^Last updated:.*/$LINE/" README.md
+          else
+            printf '\n\n%s\n' "$LINE" >> README.md
+          fi
+
+      - name: Commit and push changes
+        run: |
+          git config user.name "Anshumaan Singh"
+          git config user.email "anshumaan.singh0099@gmail.com"
+          git add README.md
+          if ! git diff --cached --quiet; then
+            TODAY=$(TZ=Asia/Kolkata date +'%Y-%m-%d')
+            git commit -m "Update README timestamp ($TODAY)"
+            git push
+          fi
